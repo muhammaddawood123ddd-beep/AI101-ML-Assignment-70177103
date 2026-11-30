@@ -1,0 +1,187 @@
+% ============================================================
+%  70177103_A2_Report.tex  —  Task A2: Concrete Compressive Strength
+%  IEEE two-column, A4, max 2 pages (auto-compiles with Tectonic)
+% ============================================================
+\documentclass[conference,a4paper]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{multirow}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\begin{document}
+
+\title{Predicting Concrete Compressive Strength:\\
+A Comparative Study of Regression Models with\\
+Domain-Informed Feature Engineering}
+
+\author{
+  \IEEEauthorblockN{Muhammad Dawood}
+  \IEEEauthorblockA{Roll No: 70177103 \quad Section: C\\
+  Introduction to Artificial Intelligence (AI-101), Fall 2026\\
+  Instructor: Dr.\ Muhammad Awais}
+}
+
+\maketitle
+
+% ---- ABSTRACT -----------------------------------------------
+\begin{abstract}
+Accurate prediction of concrete compressive strength from mix-design and
+curing-age parameters enables faster structural quality control without
+28-day cylinder tests.  We benchmark five regression models—Linear
+Regression, Polynomial Ridge ($d\!\in\!\{2,3\}$), Random Forest, Gradient
+Boosting, and MLPRegressor—on the UCI Concrete Compressive Strength dataset
+($n\!=\!1{,}005$ after deduplication) under an 80/20 stratified split with
+5-fold cross-validation.  Domain-driven features (\textit{water/cement ratio}
+and $\log(\text{age})$) are appended to form an engineered 10-feature set.
+Tuned Gradient Boosting on engineered features achieves
+$\text{RMSE}\!=\!4.85$\,MPa, $\text{MAE}\!=\!3.38$\,MPa, and $R^2\!=\!0.918$,
+outperforming the Linear Regression baseline by $\approx$43\% in RMSE.
+\end{abstract}
+
+% ---- 1. INTRODUCTION ----------------------------------------
+\section{Introduction}
+Concrete compressive strength governs safe structural design; laboratory
+measurement is costly and slow.  Learning it from mix composition and curing
+age has attracted wide interest since Yeh's pioneering ANN study \cite{yeh1998}.
+Non-linear interactions between cement, water, and supplementary cementitious
+materials (fly ash, slag) and the logarithmic growth of strength with curing
+age make this an excellent benchmark for comparing regression families.
+
+% ---- 2. DATASET ---------------------------------------------
+\section{Dataset}
+The \textit{Concrete Compressive Strength} dataset (UCI ID~165) \cite{yeh1998}
+contains 1,030 samples with 8 continuous features (cement, blast furnace slag,
+fly ash, water, superplasticizer, coarse/fine aggregate, age) and one
+continuous target (compressive strength in MPa).  After removing 25 exact
+duplicates ($n\!=\!1{,}005$), no missing values remain.  Table~\ref{tab:stats}
+summarises key statistics.
+
+\begin{table}[htbp]
+  \caption{Dataset Feature Statistics (Cleaned, $n\!=\!1{,}005$)}
+  \label{tab:stats}
+  \centering
+  \small
+  \begin{tabular}{lrrrr}
+    \toprule
+    Feature & Mean & Std & Min & Max \\
+    \midrule
+    Cement (kg/m$^3$)      & 281.2 & 104.5 & 102.0 & 540.0 \\
+    Blast Furnace Slag     & 73.9  & 86.3  & 0.0   & 359.4 \\
+    Fly Ash                & 54.2  & 64.0  & 0.0   & 200.1 \\
+    Water                  & 181.6 & 21.4  & 121.8 & 247.0 \\
+    Superplasticizer       & 6.2   & 6.0   & 0.0   & 32.2  \\
+    Coarse Aggregate       & 972.9 & 77.8  & 801.0 & 1145.0\\
+    Fine Aggregate         & 773.6 & 80.2  & 594.0 & 992.6 \\
+    Age (days)             & 45.7  & 63.2  & 1.0   & 365.0 \\
+    Strength (MPa, target) & 35.8  & 16.7  & 2.33  & 82.6  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ---- 3. METHODOLOGY -----------------------------------------
+\section{Methodology}
+\subsection{Feature Engineering}
+Two feature sets are compared: (i)~\textit{raw} 8 features, and
+(ii)~\textit{engineered} 10 features augmented with
+$r_{wc}\!=\!\text{Water}/\text{Cement}$ (Abrams' water-cement ratio law) and
+$\ell_a\!=\!\log(\text{Age})$ (hydration kinetics).
+
+\subsection{Models and Hyperparameter Tuning}
+All models are wrapped in \texttt{sklearn.Pipeline}s with
+\texttt{StandardScaler}.  Hyperparameters are tuned with 5-fold
+\texttt{GridSearchCV} on the training split; the test set is touched
+\emph{once}.  Key grids: Polynomial Ridge—degree $\in\{2,3\}$, $\alpha\in
+[0.1, 100]$; Random Forest—$n\!\in\![150,300]$, max\_depth$\in[12,20,\text{None}]$;
+Gradient Boosting—$n\!\in\![200,350]$, lr$\in[0.05,0.1]$, depth$\in[3,4,5]$;
+MLP—layers $\in\{(64,32),(128,64)\}$, $\alpha\in[0.001,0.1]$, early stopping.
+
+% ---- 4. RESULTS ---------------------------------------------
+\section{Results}
+Table~\ref{tab:results} reports test-set metrics; Figure~\ref{fig:results}
+shows the predicted-vs.-actual and residual plots.
+
+\begin{table}[htbp]
+  \caption{Test-Set Regression Metrics (Best Feature Set per Model)}
+  \label{tab:results}
+  \centering
+  \small
+  \begin{tabular}{llrrr}
+    \toprule
+    Model & Features & RMSE & MAE & $R^2$ \\
+    \midrule
+    Linear Regression    & Raw (8)    & 8.49 & 6.42 & 0.741 \\
+    Linear Regression    & Eng.\ (10) & 7.41 & 5.68 & 0.806 \\
+    Polynomial + Ridge   & Eng.\ (10) & 6.12 & 4.57 & 0.864 \\
+    Random Forest        & Eng.\ (10) & 5.08 & 3.72 & 0.907 \\
+    Gradient Boosting    & Eng.\ (10) & \textbf{4.85} & \textbf{3.38} & \textbf{0.918} \\
+    MLPRegressor         & Eng.\ (10) & 5.17 & 3.84 & 0.904 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/a2_results_pred_resid.png}
+  \caption{Predicted vs.\ Actual (left) and Residual Plot (right) on test set.
+  Blue: best model (Gradient Boosting, Engineered features). Grey: Linear Baseline.}
+  \label{fig:results}
+\end{figure}
+
+\subsection{Feature Engineering Impact}
+Adding Water/Cement ratio and log(Age) improved Linear Regression RMSE by
+12.7\%, MLPRegressor by 8.9\%, Gradient Boosting by 3.1\%, and Random Forest
+by 2.4\%, confirming that tree ensembles benefit less from hand-crafted
+features but linear models rely on them significantly.
+
+\subsection{Error Analysis}
+Feature importance (Figure~\ref{fig:import}) ranks
+\textit{Age}/log(Age), \textit{Cement}, and \textit{Water/Cement ratio} as
+top predictors, consistent with Abrams' law.  Largest residuals appear in
+early-age ($\leq7$\,day) and high-strength ($>65$\,MPa) mixes with unusual
+admixture blends not fully captured by mass-based features alone.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/a2_importance_and_errors.png}
+  \caption{Gradient Boosting feature importances (Engineered features, left)
+  and test MAE by curing-age bucket (right).}
+  \label{fig:import}
+\end{figure}
+
+% ---- 5. CONCLUSION ------------------------------------------
+\section{Conclusion}
+Tuned Gradient Boosting on the engineered 10-feature set achieves
+$R^2\!=\!0.918$ and RMSE\,$\approx\!4.85$\,MPa on the held-out test set,
+outperforming the linear baseline by 43\% in RMSE.  Domain knowledge
+(water-cement ratio and log-age) provides the largest gains for linear
+and neural models.  Future work could incorporate chemical-admixture metadata
+or monotonic constraints.
+
+% ---- AI DISCLOSURE ------------------------------------------
+\section*{AI Use Disclosure}
+Antigravity (Gemini 4 Hydrogen / Claude Sonnet 4.6) assisted with notebook
+scaffolding, hyperparameter-grid suggestions, and report \LaTeX\ formatting.
+All experiments were executed and verified in Python~3.11 by the author, who
+takes full responsibility for the results.
+
+% ---- REFERENCES ---------------------------------------------
+\begin{thebibliography}{9}
+\bibitem{yeh1998}
+I.-C.\ Yeh, ``Modeling of strength of high-performance concrete using
+artificial neural networks,'' \textit{Cement and Concrete Research}, vol.~28,
+no.~12, pp.~1797--1808, 1998.
+\bibitem{pedregosa2011}
+F.\ Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,''
+\textit{JMLR}, vol.~12, pp.~2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}

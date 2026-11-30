@@ -1,0 +1,38 @@
+# Datasets and large files (> 50 MB)
+data/*.csv
+data/*.zip
+data/*.parquet
+data/*.txt
+data/*.json
+data/*.tsv
+*/data/*.csv
+*/data/*.zip
+*/data/*.parquet
+*/data/*.txt
+*/data/*.json
+*/data/*.tsv
+!data/README.md
+!*/data/README.md
+
+# Large model checkpoints / weights
+*.pt
+*.pth
+*.h5
+*.hdf5
+*.pkl
+*.joblib
+*.safetensors
+*.bin
+*.model
+*.vocab
+
+# Virtual environments & caches
+venv/
+.venv/
+.bootstrap_venv/
+.tools/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
